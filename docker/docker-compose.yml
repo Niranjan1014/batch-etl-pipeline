@@ -1,0 +1,25 @@
+version: "3.8"
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: crypto_dw
+      POSTGRES_USER: etl_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../sql/schema/create_tables.sql:/docker-entrypoint-initdb.d/init.sql
+  airflow:
+    image: apache/airflow:2.8.1
+    depends_on: [postgres]
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://etl_user:${POSTGRES_PASSWORD}@postgres/crypto_dw
+    ports: ["8080:8080"]
+    volumes:
+      - ../dags:/opt/airflow/dags
+      - ../etl:/opt/airflow/etl
+    command: standalone
+volumes:
+  postgres_data:
